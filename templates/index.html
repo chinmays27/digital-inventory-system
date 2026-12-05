@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}System Connection Check | {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="app-card p-4 p-md-5">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                    <div>
+                        <h2 class="fw-bold mb-1">
+                            <i class="bi bi-shop text-primary me-2"></i>{{ app_name }}
+                        </h2>
+                        <p class="text-muted mb-0">Phase 3 Verification — Flask &amp; MySQL 8 Connection Test</p>
+                    </div>
+                    {% if db_ok %}
+                        <span class="badge bg-success status-badge">
+                            <i class="bi bi-check-circle-fill me-1"></i> MySQL Connected
+                        </span>
+                    {% else %}
+                        <span class="badge bg-danger status-badge">
+                            <i class="bi bi-x-circle-fill me-1"></i> Connection Failed
+                        </span>
+                    {% endif %}
+                </div>
+
+                <hr>
+
+                {% if db_ok %}
+                    <div class="alert alert-success d-flex align-items-center" role="alert">
+                        <i class="bi bi-database-check fs-4 me-3"></i>
+                        <div>
+                            <strong>Success!</strong> Flask is connected to MySQL 8 database
+                            <code>{{ db_info.database_name }}</code> (Server version: <code>{{ db_info.mysql_version }}</code>).
+                        </div>
+                    </div>
+
+                    <h5 class="fw-semibold mt-4 mb-3">Live Database Record Counts</h5>
+                    <div class="row g-3">
+                        <div class="col-6 col-md-3">
+                            <div class="p-3 border rounded text-center bg-light">
+                                <div class="text-muted small">Users</div>
+                                <div class="stat-value">{{ db_info.users }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-3 border rounded text-center bg-light">
+                                <div class="text-muted small">Categories</div>
+                                <div class="stat-value">{{ db_info.categories }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-3 border rounded text-center bg-light">
+                                <div class="text-muted small">Products</div>
+                                <div class="stat-value">{{ db_info.products }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-3 border rounded text-center bg-light">
+                                <div class="text-muted small">Customers</div>
+                                <div class="stat-value">{{ db_info.customers }}</div>
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="alert alert-danger" role="alert">
+                        <strong>Database Connection Error:</strong> {{ error_message }}
+                        <br><small>Check your <code>.env</code> file (especially <code>DB_PASSWORD</code>) and ensure MySQL80 service is running.</small>
+                    </div>
+                {% endif %}
+
+                <div class="mt-4 pt-3 border-top text-muted small d-flex justify-content-between">
+                    <span>Data Flow: Chrome Browser &harr; Flask Backend &harr; MySQL 8</span>
+                    <span>Phase 3 Ready</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}User Management | {{ app_name }}{% endblock %}
+{% block page_heading %}User Management (Admin Only){% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Add New User Form -->
+    <div class="col-lg-4">
+        <div class="app-card p-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-person-plus me-2 text-primary"></i>Create New User</h5>
+            <form method="POST" action="{{ url_for('auth.users') }}">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Username *</label>
+                    <input type="text" name="username" class="form-control" placeholder="e.g. cashier1" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Full Name *</label>
+                    <input type="text" name="full_name" class="form-control" placeholder="e.g. Amit Kumar" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Email</label>
+                    <input type="email" name="email" class="form-control" placeholder="amit@shop.local">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Password *</label>
+                    <input type="password" name="password" class="form-control" minlength="6" placeholder="Min 6 characters" required>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Role *</label>
+                    <select name="role" class="form-select">
+                        <option value="staff" selected>Staff (Billing &amp; Inventory)</option>
+                        <option value="admin">Admin (Full Access)</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-check-lg me-1"></i> Create Account
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Users List -->
+    <div class="col-lg-8">
+        <div class="app-card p-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-people me-2 text-primary"></i>Registered Accounts</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Username</th>
+                            <th>Full Name</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td>#{{ u.user_id }}</td>
+                            <td class="fw-semibold">{{ u.username }}</td>
+                            <td>
+                                {{ u.full_name }}
+                                {% if u.email %}<div class="small text-muted">{{ u.email }}</div>{% endif %}
+                            </td>
+                            <td>
+                                <span class="badge {% if u.role == 'admin' %}bg-primary{% else %}bg-secondary{% endif %} text-uppercase">
+                                    {{ u.role }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if u.is_active %}
+                                    <span class="badge bg-success">Active</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.user_id != session.get('user_id') %}
+                                <form method="POST" action="{{ url_for('auth.toggle_user', user_id=u.user_id) }}" class="d-inline">
+                                    <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                                        {{ 'Deactivate' if u.is_active else 'Activate' }}
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="text-muted small">Current User</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Invoice {{ sale.invoice_number }} | {{ app_name }}{% endblock %}
+{% block page_heading %}Tax / Retail Invoice{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <!-- Print & Navigation Buttons (Hidden when printing) -->
+        <div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
+            <a href="{{ url_for('billing.index') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-plus-circle me-1"></i> Create New Bill
+            </a>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('dashboard.index') }}" class="btn btn-light border">Dashboard</a>
+                <button type="button" class="btn btn-primary" onclick="window.print()">
+                    <i class="bi bi-printer me-1"></i> Print Invoice
+                </button>
+            </div>
+        </div>
+
+        <!-- Printable Invoice Card -->
+        <div class="app-card p-4 p-md-5 invoice-sheet">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 border-bottom pb-4 mb-4">
+                <div>
+                    <h3 class="fw-bold text-primary mb-1">
+                        <i class="bi bi-shop me-2"></i>SmartShop Retail Store
+                    </h3>
+                    <p class="text-muted mb-0 small">{{ app_name }}</p>
+                    <p class="text-muted mb-0 small">Central Digital Billing Receipt</p>
+                </div>
+
+                <div class="text-md-end">
+                    <div class="text-uppercase small text-muted fw-semibold">Invoice Number</div>
+                    <h4 class="fw-bold mb-1">{{ sale.invoice_number }}</h4>
+                    <div class="small text-muted">
+                        Date: {{ sale.sale_date.strftime("%d %b %Y, %I:%M %p") }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer & Billing Metadata -->
+            <div class="row mb-4">
+                <div class="col-sm-6">
+                    <div class="small text-uppercase text-muted fw-semibold mb-1">Billed To</div>
+                    <div class="fw-bold fs-6">{{ sale.customer_name }}</div>
+                    {% if sale.customer_phone %}
+                    <div class="small text-muted">Phone: {{ sale.customer_phone }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-sm-6 text-sm-end mt-3 mt-sm-0">
+                    <div class="small text-uppercase text-muted fw-semibold mb-1">Billing Details</div>
+                    <div class="small">Payment Method: <strong>{{ sale.payment_method }}</strong></div>
+                    <div class="small">Cashier / Billed By: <strong>{{ sale.billed_by }}</strong></div>
+                </div>
+            </div>
+
+            <!-- Line Items Table -->
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 7%;">#</th>
+                            <th>Product Description</th>
+                            <th class="text-end" style="width: 18%;">Unit Price</th>
+                            <th class="text-center" style="width: 12%;">Qty</th>
+                            <th class="text-end" style="width: 20%;">Line Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>
+                                <span class="fw-semibold">{{ item.product_name }}</span>
+                                {% if item.sku %}
+                                <small class="text-muted d-block">SKU: {{ item.sku }}</small>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">{{ currency_symbol }}{{ "%.2f"|format(item.unit_price) }}</td>
+                            <td class="text-center">{{ item.quantity }}</td>
+                            <td class="text-end fw-semibold">{{ currency_symbol }}{{ "%.2f"|format(item.line_total) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Totals -->
+            <div class="row justify-content-end">
+                <div class="col-sm-6 col-md-5">
+                    <div class="d-flex justify-content-between py-1">
+                        <span class="text-muted">Subtotal:</span>
+                        <span>{{ currency_symbol }}{{ "%.2f"|format(sale.subtotal) }}</span>
+                    </div>
+                    {% if sale.discount_amount > 0 %}
+                    <div class="d-flex justify-content-between py-1 text-danger">
+                        <span>Discount:</span>
+                        <span>-{{ currency_symbol }}{{ "%.2f"|format(sale.discount_amount) }}</span>
+                    </div>
+                    {% endif %}
+                    <hr class="my-2">
+                    <div class="d-flex justify-content-between fs-5 fw-bold">
+                        <span>Grand Total:</span>
+                        <span class="text-primary">{{ currency_symbol }}{{ "%.2f"|format(sale.grand_total) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-5 pt-3 border-top text-center text-muted small">
+                Thank you for shopping with us! &bull; Powered by {{ app_name }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

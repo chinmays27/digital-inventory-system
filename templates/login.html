@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Login | {{ app_name }}{% endblock %}
+
+{% block layout %}
+<div class="login-wrapper">
+    <div class="card login-card">
+        <div class="card-body p-4 p-md-5">
+            <div class="text-center mb-4">
+                <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle mb-3"
+                     style="width: 64px; height: 64px;">
+                    <i class="bi bi-shop fs-2"></i>
+                </div>
+                <h4 class="fw-bold mb-1">{{ app_name }}</h4>
+                <p class="text-muted small mb-0">Sign in to manage inventory, billing &amp; sales</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}">
+                <div class="mb-3">
+                    <label for="username" class="form-label fw-semibold">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person"></i></span>
+                        <input type="text" class="form-control" id="username" name="username"
+                               value="{{ entered_username | default('') }}"
+                               placeholder="Enter username" required autofocus>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="password" class="form-label fw-semibold">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <input type="password" class="form-control" id="password" name="password"
+                               placeholder="Enter password" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+                </button>
+            </form>
+
+            <div class="mt-4 pt-3 border-top text-center small text-muted">
+                <div>Demo Admin: <code>admin</code> / <code>admin123</code></div>
+                <div>Demo Staff: <code>staff</code> / <code>staff123</code></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

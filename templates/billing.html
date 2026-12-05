@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+
+{% block title %}New Billing | {{ app_name }}{% endblock %}
+{% block page_heading %}Billing &amp; Point of Sale{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Billing Form -->
+    <div class="col-lg-8">
+        <div class="app-card p-4">
+            <h5 class="fw-bold mb-3">
+                <i class="bi bi-receipt-cutoff text-primary me-2"></i>Create New Bill
+            </h5>
+
+            <form method="POST" action="{{ url_for('billing.index') }}" id="billingForm">
+                <!-- Customer & Payment Info -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold">Customer Name *</label>
+                        <input type="text" name="customer_name" class="form-control"
+                               value="Walk-in Customer" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Phone (Optional)</label>
+                        <input type="text" name="customer_phone" class="form-control"
+                               placeholder="e.g. 9876543210">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Payment Method *</label>
+                        <select name="payment_method" class="form-select">
+                            <option value="Cash" selected>Cash</option>
+                            <option value="UPI">UPI</option>
+                            <option value="Card">Card</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Dynamic Bill Items Table -->
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0">Bill Items</h6>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="addRowBtn">
+                        <i class="bi bi-plus-circle me-1"></i> Add Product Row
+                    </button>
+                </div>
+
+                <div class="table-responsive mb-3">
+                    <table class="table table-bordered align-middle mb-0" id="billItemsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 38%;">Product *</th>
+                                <th class="text-center" style="width: 14%;">In Stock</th>
+                                <th class="text-end" style="width: 15%;">Unit Price</th>
+                                <th style="width: 14%;">Qty *</th>
+                                <th class="text-end" style="width: 14%;">Total</th>
+                                <th style="width: 5%;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="billItemsBody">
+                            <!-- Rows inserted dynamically by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="stockWarningBox" class="alert alert-danger py-2 small d-none">
+                    <i class="bi bi-exclamation-octagon me-1"></i>
+                    One or more items exceed available stock! Reduce quantity before submitting.
+                </div>
+
+                <!-- Totals Summary -->
+                <div class="row justify-content-end mt-4">
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light border rounded">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Subtotal:</span>
+                                <strong id="subtotalDisplay">{{ currency_symbol }}0.00</strong>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted">Discount ({{ currency_symbol }}):</span>
+                                <input type="number" name="discount_amount" id="discountInput"
+                                       class="form-control form-control-sm text-end"
+                                       style="width: 110px;" min="0" step="0.01" value="0.00">
+                            </div>
+                            <hr class="my-2">
+                            <div class="d-flex justify-content-between fs-5">
+                                <span class="fw-bold">Grand Total:</span>
+                                <span class="fw-bold text-primary" id="grandTotalDisplay">{{ currency_symbol }}0.00</span>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="submitBillBtn" class="btn btn-success w-100 py-2 mt-3 fw-semibold">
+                            <i class="bi bi-check-circle me-1"></i> Complete Bill &amp; Print Invoice
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Recent Invoices Panel -->
+    <div class="col-lg-4">
+        <div class="app-card p-4 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-clock-history text-primary me-2"></i>Recent Invoices</h6>
+            {% if recent_invoices %}
+            <div class="list-group list-group-flush">
+                {% for inv in recent_invoices %}
+                <a href="{{ url_for('billing.invoice', sale_id=inv.sale_id) }}"
+                   class="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-semibold text-primary">{{ inv.invoice_number }}</div>
+                        <small class="text-muted">{{ inv.customer_name }} &bull; {{ inv.payment_method }}</small>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold">{{ currency_symbol }}{{ "%.2f"|format(inv.grand_total) }}</div>
+                        <small class="text-muted">{{ inv.sale_date.strftime("%d %b") }}</small>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-4 text-muted small">
+                No invoices generated yet. Create your first bill on the left!
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Safe JSON product catalog for automatic price & stock lookup -->
+<script id="billingProductsData" type="application/json" data-currency="{{ currency_symbol }}">
+    {{ products | tojson }}
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const dataEl = document.getElementById("billingProductsData");
+    const products = JSON.parse(dataEl.textContent);
+    const currency = dataEl.dataset.currency || "₹";
+
+    const productMap = {};
+    products.forEach(p => {
+        productMap[p.product_id] = p;
+    });
+
+    const tbody = document.getElementById("billItemsBody");
+    const addRowBtn = document.getElementById("addRowBtn");
+    const discountInput = document.getElementById("discountInput");
+    const subtotalDisplay = document.getElementById("subtotalDisplay");
+    const grandTotalDisplay = document.getElementById("grandTotalDisplay");
+    const stockWarningBox = document.getElementById("stockWarningBox");
+    const submitBtn = document.getElementById("submitBillBtn");
+
+    function buildProductOptionsHtml() {
+        let html = '<option value="">-- Select Product --</option>';
+        products.forEach(p => {
+            const stockTag = p.quantity_in_stock === 0 ? "OUT OF STOCK" : `Stock: ${p.quantity_in_stock}`;
+            html += `<option value="${p.product_id}">${p.product_name} (${currency}${p.selling_price.toFixed(2)} | ${stockTag})</option>`;
+        });
+        return html;
+    }
+
+    function createBillRow() {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td>
+                <select name="product_id[]" class="form-select form-select-sm product-select" required>
+                    ${buildProductOptionsHtml()}
+                </select>
+            </td>
+            <td class="text-center stock-cell">
+                <span class="badge bg-secondary">-</span>
+            </td>
+            <td class="text-end price-cell">${currency}0.00</td>
+            <td>
+                <input type="number" name="quantity[]" class="form-control form-control-sm qty-input" min="1" value="1" required>
+            </td>
+            <td class="text-end fw-semibold line-total-cell">${currency}0.00</td>
+            <td class="text-center">
+                <button type="button" class="btn btn-sm btn-outline-danger remove-row-btn" title="Remove">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+        recalculateBill();
+    }
+
+    function recalculateBill() {
+        let subtotal = 0;
+        let hasStockIssue = false;
+
+        // Track cumulative quantity per product across rows
+        const requestedTotals = {};
+        tbody.querySelectorAll("tr").forEach(tr => {
+            const pid = tr.querySelector(".product-select").value;
+            const qty = parseInt(tr.querySelector(".qty-input").value, 10) || 0;
+            if (pid) {
+                requestedTotals[pid] = (requestedTotals[pid] || 0) + qty;
+            }
+        });
+
+        tbody.querySelectorAll("tr").forEach(tr => {
+            const select = tr.querySelector(".product-select");
+            const qtyInput = tr.querySelector(".qty-input");
+            const stockCell = tr.querySelector(".stock-cell");
+            const priceCell = tr.querySelector(".price-cell");
+            const lineTotalCell = tr.querySelector(".line-total-cell");
+
+            const pid = select.value;
+            const qty = parseInt(qtyInput.value, 10) || 0;
+
+            if (pid && productMap[pid]) {
+                const prod = productMap[pid];
+                const price = prod.selling_price;
+                const stock = prod.quantity_in_stock;
+                const lineTotal = price * qty;
+                subtotal += lineTotal;
+
+                priceCell.textContent = currency + price.toFixed(2);
+                lineTotalCell.textContent = currency + lineTotal.toFixed(2);
+
+                if (stock === 0) {
+                    stockCell.innerHTML = `<span class="badge bg-danger">0</span>`;
+                } else if (requestedTotals[pid] > stock) {
+                    stockCell.innerHTML = `<span class="badge bg-danger">${stock} (Short)</span>`;
+                } else {
+                    stockCell.innerHTML = `<span class="badge bg-success">${stock}</span>`;
+                }
+
+                if (qty <= 0 || requestedTotals[pid] > stock) {
+                    qtyInput.classList.add("is-invalid");
+                    hasStockIssue = true;
+                } else {
+                    qtyInput.classList.remove("is-invalid");
+                }
+            } else {
+                stockCell.innerHTML = `<span class="badge bg-secondary">-</span>`;
+                priceCell.textContent = currency + "0.00";
+                lineTotalCell.textContent = currency + "0.00";
+                qtyInput.classList.remove("is-invalid");
+            }
+        });
+
+        const discount = Math.max(0, parseFloat(discountInput.value) || 0);
+        const grandTotal = Math.max(0, subtotal - discount);
+
+        subtotalDisplay.textContent = currency + subtotal.toFixed(2);
+        grandTotalDisplay.textContent = currency + grandTotal.toFixed(2);
+
+        if (hasStockIssue) {
+            stockWarningBox.classList.remove("d-none");
+            submitBtn.disabled = true;
+        } else {
+            stockWarningBox.classList.add("d-none");
+            submitBtn.disabled = false;
+        }
+    }
+
+    tbody.addEventListener("change", function (e) {
+        if (e.target.classList.contains("product-select") || e.target.classList.contains("qty-input")) {
+            recalculateBill();
+        }
+    });
+
+    tbody.addEventListener("input", function (e) {
+        if (e.target.classList.contains("qty-input")) {
+            recalculateBill();
+        }
+    });
+
+    tbody.addEventListener("click", function (e) {
+        const removeBtn = e.target.closest(".remove-row-btn");
+        if (removeBtn) {
+            if (tbody.querySelectorAll("tr").length > 1) {
+                removeBtn.closest("tr").remove();
+                recalculateBill();
+            }
+        }
+    });
+
+    discountInput.addEventListener("input", recalculateBill);
+    addRowBtn.addEventListener("click", createBillRow);
+
+    // Initialize with one empty row
+    createBillRow();
+});
+</script>
+{% endblock %}

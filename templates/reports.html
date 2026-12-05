@@ -1,0 +1,313 @@
+{% extends "base.html" %}
+
+{% block title %}Sales Reports &amp; Analytics | {{ app_name }}{% endblock %}
+{% block page_heading %}Sales Reports &amp; Profit/Loss Analytics{% endblock %}
+
+{% block content %}
+<!-- Quick Period Overview Cards (Daily / Weekly / Monthly / Total) -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Daily Sales (Today)</div>
+            <div class="kpi-number text-primary">{{ currency_symbol }}{{ "%.2f"|format(period_overview.daily.total_revenue) }}</div>
+            <div class="small text-muted mt-1">
+                Est. Profit: <strong class="text-success">{{ currency_symbol }}{{ "%.2f"|format(period_overview.daily.estimated_profit) }}</strong>
+                &bull; {{ period_overview.daily.transaction_count }} bills
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Weekly Sales (7 Days)</div>
+            <div class="kpi-number text-info">{{ currency_symbol }}{{ "%.2f"|format(period_overview.weekly.total_revenue) }}</div>
+            <div class="small text-muted mt-1">
+                Est. Profit: <strong class="text-success">{{ currency_symbol }}{{ "%.2f"|format(period_overview.weekly.estimated_profit) }}</strong>
+                &bull; {{ period_overview.weekly.transaction_count }} bills
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Monthly Sales</div>
+            <div class="kpi-number">{{ currency_symbol }}{{ "%.2f"|format(period_overview.monthly.total_revenue) }}</div>
+            <div class="small text-muted mt-1">
+                Est. Profit: <strong class="text-success">{{ currency_symbol }}{{ "%.2f"|format(period_overview.monthly.estimated_profit) }}</strong>
+                &bull; {{ period_overview.monthly.transaction_count }} bills
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-label">All-Time Total Sales</div>
+            <div class="kpi-number text-success">{{ currency_symbol }}{{ "%.2f"|format(period_overview.overall.total_revenue) }}</div>
+            <div class="small text-muted mt-1">
+                Est. Profit: <strong class="text-success">{{ currency_symbol }}{{ "%.2f"|format(period_overview.overall.estimated_profit) }}</strong>
+                &bull; {{ period_overview.overall.transaction_count }} bills
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Date Filter & Presets Bar -->
+<div class="app-card p-3 mb-4 d-print-none">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <!-- Preset Buttons -->
+        <div class="btn-group" role="group">
+            <a href="{{ url_for('reports.index', preset='today') }}"
+               class="btn btn-sm {% if preset == 'today' %}btn-primary{% else %}btn-outline-primary{% endif %}">Today</a>
+            <a href="{{ url_for('reports.index', preset='week') }}"
+               class="btn btn-sm {% if preset == 'week' %}btn-primary{% else %}btn-outline-primary{% endif %}">Last 7 Days</a>
+            <a href="{{ url_for('reports.index', preset='month') }}"
+               class="btn btn-sm {% if preset == 'month' %}btn-primary{% else %}btn-outline-primary{% endif %}">This Month</a>
+            <a href="{{ url_for('reports.index', preset='all') }}"
+               class="btn btn-sm {% if preset == 'all' %}btn-primary{% else %}btn-outline-primary{% endif %}">All Time</a>
+        </div>
+
+        <!-- Custom Date Range Form -->
+        <form method="GET" action="{{ url_for('reports.index') }}" class="d-flex align-items-center flex-wrap gap-2">
+            <label class="small fw-semibold text-muted">From:</label>
+            <input type="date" name="start_date" value="{{ start_date_str }}" class="form-control form-control-sm" style="width: auto;">
+            <label class="small fw-semibold text-muted">To:</label>
+            <input type="date" name="end_date" value="{{ end_date_str }}" class="form-control form-control-sm" style="width: auto;">
+            <button type="submit" class="btn btn-sm btn-dark">Apply Range</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()">
+                <i class="bi bi-printer me-1"></i> Print
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Filtered Profit & Loss Summary -->
+<div class="app-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h5 class="fw-bold mb-0">
+            <i class="bi bi-calculator text-primary me-2"></i>Profit &amp; Loss Summary
+        </h5>
+        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2">Period: {{ active_label }}</span>
+    </div>
+
+    <div class="row g-3 text-center">
+        <div class="col-6 col-md-3">
+            <div class="p-3 bg-light rounded border">
+                <div class="small text-muted">Net Sales Revenue</div>
+                <div class="fs-5 fw-bold text-primary">{{ currency_symbol }}{{ "%.2f"|format(filtered_summary.total_revenue) }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="p-3 bg-light rounded border">
+                <div class="small text-muted">Purchase Cost (COGS)</div>
+                <div class="fs-5 fw-bold text-secondary">{{ currency_symbol }}{{ "%.2f"|format(filtered_summary.total_cost) }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="p-3 bg-light rounded border">
+                <div class="small text-muted">Estimated Profit / Loss</div>
+                <div class="fs-5 fw-bold {% if filtered_summary.estimated_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+                    {{ currency_symbol }}{{ "%.2f"|format(filtered_summary.estimated_profit) }}
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="p-3 bg-light rounded border">
+                <div class="small text-muted">Profit Margin / Bills</div>
+                <div class="fs-5 fw-bold">
+                    {{ "%.1f"|format(filtered_summary.profit_margin_pct) }}%
+                    <small class="text-muted fs-6">({{ filtered_summary.transaction_count }})</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Visual Charts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="app-card p-4 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-bar-chart-line text-primary me-2"></i>Revenue vs. Estimated Profit Trend</h6>
+            <div style="height: 280px;">
+                <canvas id="reportTrendChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="app-card p-4 h-100">
+            <h6 class="fw-bold mb-3"><i class="bi bi-trophy text-warning me-2"></i>Top 5 Best-Selling Products (Units)</h6>
+            <div style="height: 280px;">
+                <canvas id="topProductsChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Product-Wise Sales & Profit Table -->
+<div class="app-card p-4 mb-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-table text-primary me-2"></i>Product-Wise Sales &amp; Best Sellers</h5>
+    {% if product_sales %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Rank</th>
+                    <th>Product Name</th>
+                    <th>Category</th>
+                    <th class="text-center">Units Sold</th>
+                    <th class="text-end">Gross Revenue</th>
+                    <th class="text-end">Purchase Cost</th>
+                    <th class="text-end">Est. Profit</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in product_sales %}
+                <tr>
+                    <td>
+                        {% if loop.index == 1 %}
+                            <span class="badge bg-warning text-dark">#1 Best Seller</span>
+                        {% else %}
+                            <span class="text-muted fw-semibold">#{{ loop.index }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="fw-semibold">{{ item.product_name }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ item.category_name }}</span></td>
+                    <td class="text-center fw-bold">{{ item.units_sold }}</td>
+                    <td class="text-end">{{ currency_symbol }}{{ "%.2f"|format(item.gross_revenue) }}</td>
+                    <td class="text-end text-muted">{{ currency_symbol }}{{ "%.2f"|format(item.total_cost) }}</td>
+                    <td class="text-end fw-bold {% if item.estimated_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {{ currency_symbol }}{{ "%.2f"|format(item.estimated_profit) }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-4 text-muted">No product sales found for this date range.</div>
+    {% endif %}
+</div>
+
+<!-- Matching Transactions Table -->
+<div class="app-card p-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-receipt text-primary me-2"></i>Sales Transactions ({{ invoices|length }})</h5>
+    {% if invoices %}
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Date &amp; Time</th>
+                    <th>Customer</th>
+                    <th>Payment</th>
+                    <th>Billed By</th>
+                    <th class="text-end">Grand Total</th>
+                    <th class="text-end">Est. Profit</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inv in invoices %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('billing.invoice', sale_id=inv.sale_id) }}" class="fw-semibold text-primary text-decoration-none">
+                            {{ inv.invoice_number }}
+                        </a>
+                    </td>
+                    <td class="small text-muted">{{ inv.sale_date.strftime("%d %b %Y, %I:%M %p") }}</td>
+                    <td>{{ inv.customer_name }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ inv.payment_method }}</span></td>
+                    <td class="small">{{ inv.billed_by }}</td>
+                    <td class="text-end fw-semibold">{{ currency_symbol }}{{ "%.2f"|format(inv.grand_total) }}</td>
+                    <td class="text-end fw-semibold {% if inv.estimated_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        {{ currency_symbol }}{{ "%.2f"|format(inv.estimated_profit) }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-4 text-muted">No transactions recorded in this period.</div>
+    {% endif %}
+</div>
+
+<script id="reportsChartData" type="application/json" data-currency="{{ currency_symbol }}">
+    {{ chart_payload | tojson }}
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const dataEl = document.getElementById("reportsChartData");
+    if (!dataEl || typeof Chart === "undefined") return;
+
+    const payload = JSON.parse(dataEl.textContent);
+    const currency = dataEl.dataset.currency || "₹";
+
+    // 1. Revenue vs Estimated Profit Bar Chart
+    const trendCtx = document.getElementById("reportTrendChart");
+    if (trendCtx && payload.trend) {
+        new Chart(trendCtx, {
+            type: "bar",
+            data: {
+                labels: payload.trend.labels,
+                datasets: [
+                    {
+                        label: `Revenue (${currency})`,
+                        data: payload.trend.revenue,
+                        backgroundColor: "rgba(37, 99, 235, 0.8)",
+                        borderRadius: 5
+                    },
+                    {
+                        label: `Est. Profit (${currency})`,
+                        data: payload.trend.profit,
+                        backgroundColor: "rgba(16, 185, 129, 0.85)",
+                        borderRadius: 5
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { callback: val => currency + val }
+                    }
+                }
+            }
+        });
+    }
+
+    // 2. Top 5 Best-Selling Products Horizontal Bar Chart
+    const topCtx = document.getElementById("topProductsChart");
+    if (topCtx && payload.top_products) {
+        new Chart(topCtx, {
+            type: "bar",
+            data: {
+                labels: payload.top_products.labels,
+                datasets: [{
+                    label: "Units Sold",
+                    data: payload.top_products.units,
+                    backgroundColor: ["#f59e0b", "#3b82f6", "#10b981", "#8b5cf6", "#06b6d4"],
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
