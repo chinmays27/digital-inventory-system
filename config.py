@@ -21,18 +21,14 @@ class Config:
     DB_PASSWORD = os.getenv("DB_PASSWORD", "")
     DB_NAME = os.getenv("DB_NAME", "inventory_sales_db")
 
-   @classmethod
-def get_db_config(cls):
-    cfg = {
-        "host": cls.DB_HOST,
-        "port": cls.DB_PORT,
-        "user": cls.DB_USER,
-        "password": cls.DB_PASSWORD,
-        "database": cls.DB_NAME,
-        "autocommit": False,
-    }
-    ssl_ca = os.getenv("DB_SSL_CA")
-    if ssl_ca:
-        cfg["ssl_ca"] = ssl_ca
-        cfg["ssl_verify_cert"] = True
-    return cfg
+    @classmethod
+    def get_db_config(cls):
+        """Return a dictionary of MySQL connection parameters."""
+        return {
+            "host": cls.DB_HOST,
+            "port": cls.DB_PORT,
+            "user": cls.DB_USER,
+            "password": cls.DB_PASSWORD,
+            "database": cls.DB_NAME,
+            "autocommit": False,
+        }
