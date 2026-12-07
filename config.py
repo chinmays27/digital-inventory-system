@@ -21,7 +21,7 @@ class Config:
     DB_PASSWORD = os.getenv("DB_PASSWORD", "")
     DB_NAME = os.getenv("DB_NAME", "inventory_sales_db")
 
-   @classmethod
+@classmethod
 def get_db_config(cls):
     cfg = {
         "host": cls.DB_HOST,
